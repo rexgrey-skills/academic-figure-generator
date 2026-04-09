@@ -1,378 +1,296 @@
 ---
-id: academic-figure-prompt
-name: Academic Figure Prompt
-version: 1.0.0
-description: Use this skill whenever the user wants to generate detailed English prompts for AI image tools (NanoBanana / Gemini / DALL-E / Midjourney) to produce top-conference-quality academic figures — including framework diagrams, network architecture diagrams, pipeline flowcharts, module detail diagrams, comparison/ablation figures, and data pattern grids — especially when the user says "论文配图提示词", "生成论文配图", "学术论文生图", "架构图提示词", "框架图提示词", "顶会风格配图", "CVPR 风格图", "NeurIPS 风格图", "paper figure prompt", "academic diagram prompt", or provides a LaTeX/PDF/Word paper and asks for figure prompts. If the user has not specified a color scheme, present the 8 preset palette options and color tool links before generating any prompt.
+id: academic-figure-prompt-pastel
+name: Academic Figure Prompt — Modern ML Airy Style
+version: 4.0.0
+description: Generate prompts for AI image tools to produce modern ML/RL paper-style figures matching the aesthetic of recent ICLR/NeurIPS/ICML 2024-2025 publications. Key traits — pure white canvas, white panels with soft drop shadow, rounded friendly font (Nunito/Poppins), densely packed but uncluttered floating elements, small pastel token squares, rich inline illustrations, colored keyword text, pill-shaped concept labels. Trigger phrases — "pastel风格论文配图", "现代ML论文配图", "modern ML figure prompt".
 stages: [writing, research, review]
 tools: [bash]
 ---
 
-# Academic Figure Prompt — 学术论文配图提示词生成器
+# Academic Figure Prompt — Modern ML Airy Style v4
 
-为学术论文生成**极其详细的英文提示词**，供 AI 图片生成工具（NanoBanana / Gemini / Midjourney / DALL-E）生成顶会级别的专业学术配图。
+为学术论文生成**极其详细的英文提示词**，产出的图片风格对标近年 ICLR / NeurIPS / ICML 顶会中常见的**现代柔彩风格**。
 
-## 核心理念
+---
 
-生成的提示词必须做到三点：**信息密度极高**、**视觉风格精确**、**内容完整无遗漏**。
+## ⚠️ 核心风格规则（经 7 轮迭代验证）
 
-宁可提示词过长过详细，也绝不能简化省略。学术配图的价值在于精准传达复杂信息，而非美观简洁。
+### 规则 1：纯白画布 + 白色面板 + 微弱阴影
+
+```
+画布（canvas）= 纯白 #FFFFFF，无渐变、无灰度、无暖色调
+面板（panel）= 白色 #FFFFFF 圆角矩形 + 极微弱的 soft drop-shadow
+          (3px blur, 1px y-offset, rgba(0,0,0,0.06))
+区分方式 = 仅靠阴影浮起，不靠灰色填充或边框
+```
+
+> ❌ 不要用灰色 `#F5F5F5` 填充面板  
+> ❌ 不要用渐变画布背景  
+> ✅ 面板是白色，浮在白色画布上，靠阴影区分
+
+### 规则 2：圆角友好字体
+
+```
+字体 = 圆角几何无衬线体（Nunito / Poppins / Quicksand / Comfortaa）
+特征 = 字母末端圆润，手感友好温暖，不是锐利的 Helvetica/Arial
+标题 = semi-bold ~ bold (600-700)，~16-18pt
+正文 = regular (400)，~10-11pt
+公式 = italic serif (Computer Modern / STIX)
+```
+
+> 字体是区分这种风格与传统论文图的核心特征之一
+
+### 规则 3：排满但不拥挤
+
+```
+每个面板 = 充满内容（token、曲线、公式、图标、箭头）
+元素间距 = 8-12px 微间距，不留大面积空白
+整体感 = "信息丰富、排列有序" 而非 "空旷稀疏"
+但也不 = 重叠、堆砌、文字墙
+```
+
+> ❌ 每个面板只放 1-3 个元素（太空）  
+> ❌ 密密麻麻文字标注堆砌（太挤）  
+> ✅ 丰富的视觉元素 + 一致的微间距 = 充实而有序
+
+### 规则 4：浮动元素，不嵌套框
+
+```
+元素直接浮在白色面板上，不套独立的背景框
+不要 box-in-box 嵌套结构
+概念名用白色/极淡色 pill 药丸标签
+曲线、公式、图标直接画在面板表面
+```
+
+### 规则 5：色彩通过 token + 文字 + 曲线传达
+
+```
+Token 小方块 = 10-14px 圆角方块，pastel 填充 + 1px 略深边框
+彩色文字 = 关键概念名用语义色（coral/teal/purple/green）
+曲线线条 = 用 pastel 色画线
+面板/画布 = 始终白色，不参与色彩
+```
+
+---
+
+## 五种色彩载体
+
+| 载体 | 说明 | 示例 |
+|------|------|------|
+| **Token 方块** | 小圆角方块，pastel 填充 + 暗 1px 边框 | `soft blue #BBDEFB square with 1px #90CAF9 border, "s₁" label` |
+| **彩色文字** | 关键词直接用彩色字体 | `bold coral #E05555 text "Exciter"` |
+| **Pill 标签** | 极淡底色圆角药丸 | `faint green-tinted pill badge "Random Forest"` |
+| **曲线线条** | 内嵌缩略图的线条颜色 | `sigmoid curve in warm amber #DAA520 line` |
+| **叶节点/圆点** | 小彩色圆点标记类别 | `5 tiny circles in blue, pink, amber, purple, green` |
+
+---
 
 ## 工作流程
 
 ### Step 1: 理解论文内容
 
-在生成提示词之前，**必须**先充分理解论文内容：
+1. 阅读论文源文件，提取核心概念、方法、数据流
+2. 识别需要配图的位置
+3. 理解数学符号和维度
 
-1. 阅读用户提供的论文/章节源文件（LaTeX、Word、PDF 等）
-2. 提取每个章节的核心概念、方法、模型架构、数据流
-3. 识别所有需要配图的位置及其内容需求
-4. 理解论文中的数学符号、变量含义、维度信息
+### Step 2: 配色方案选择
 
-### Step 2: 分析参考图（如有）
+**展示选项，等待用户确认后再生成：**
 
-如果用户提供了参考图，**必须**详细分析：
-
-| 分析维度 | 提取内容 |
-|---------|---------|
-| **配色方案** | 主色、辅色、强调色的精确色值（如 #3A8F85） |
-| **布局结构** | 流向（左→右 / 上→下）、分区方式、层次关系 |
-| **模块样式** | 框的形状、边框粗细、填充色、圆角大小 |
-| **标注方式** | 标题栏样式、公式标注、维度标注、箭头类型 |
-| **信息密度** | 每个模块内的子细节数量、嵌入缩略图的使用方式 |
-| **特殊元素** | 反馈环路、虚线框、跳接箭头、图例位置 |
-
-### Step 2.5: 配色方案选择（必须在生成提示词前完成）
-
-**在生成任何提示词之前，必须先向用户展示配色选项并等待确认。**
-
-展示以下内容：
-
----
-
-**请选择配色方案（输入编号或自定义）：**
-
-| # | 方案名 | 风格定位 | 主色 | 辅色 | 点缀色 |
-|---|--------|----------|------|------|--------|
-| A | Okabe-Ito 学术标准 | Nature / Science / CVPR 推荐，色盲友好 | Steel Blue `#0072B2` | Warm Orange `#E69F00` | Bluish Green `#009E73` |
-| B | Blue 单色系 | 克制、模块详解图适用 | Navy `#0072B2` | Medium Blue `#4A90D9` | Light Blue `#A0C4E8` |
-| C | Teal + Amber | 现代感强，ICLR / NeurIPS 风 | Deep Teal `#00897B` | Amber `#FFB300` | Soft Grey `#ECEFF1` |
-| D | Navy + Coral | 沉稳大气，IEEE 期刊风 | Deep Navy `#1A3A5C` | Coral `#E05A47` | Warm Sand `#F5ECD7` |
-| E | Slate + Violet | 优雅冷调，医学 / 生物信息学风 | Slate Blue `#3F51B5` | Muted Violet `#7E57C2` | Pale Lavender `#EDE7F6` |
-| F | Forest + Gold | 厚重学术感，自然科学期刊风 | Forest Green `#2E7D32` | Gold `#C49A00` | Cream `#F9F6EE` |
-| G | Minimal Grey | 极简灰度 + 单一强调色，arXiv 技术报告风 | Charcoal `#263238` | Steel `#546E7A` | 单一强调（用户指定） |
-| H | 自定义 | 由用户提供色值或从下方工具选取 | — | — | — |
-
-**如需自定义配色，推荐以下工具：**
-
-- **Coolors** — 随机生成 + 锁定调整，导出色板：https://coolors.co
-- **ColorHunt** — 精选高质量色板，支持标签筛选：https://colorhunt.co
-- **Adobe Color** — 色轮 + 互补/类比/三分配色生成：https://color.adobe.com/create
-- **ColorBrewer** — 专为学术数据可视化设计，支持色盲安全验证：https://colorbrewer2.org
-- **Viz Palette** — 专为数据可视化配色，实时模拟色盲效果：https://projects.susielu.com/viz-palette
-- **Paletton** — 色相环驱动配色方案设计器：https://paletton.com
-
-> 提示：选好颜色后，直接把主色/辅色/点缀色的 hex 值告诉我即可（如 `主色 #2E7D32，辅色 #C49A00`）。
-
----
-
-**等待用户选择后，再进入 Step 3 生成提示词。**
-
-如果用户已在初始请求中明确指定了配色（如"用蓝绿配色"、"参考我的参考图"），则跳过此步骤直接进入 Step 3。
+| # | 方案名 | Token 色 | 文字强调色 |
+|---|--------|----------|-----------|
+| P1 | **Warm ML** | 粉 `#FFD0D0` · 蓝 `#BBDEFB` · 黄 `#FFF3C4` · 紫 `#E1BEE7` · 绿 `#C8E6C9` | coral `#E05555` · teal `#1A9988` · purple `#6A5ACD` · green `#3A8F3A` |
+| P2 | **Cool Research** | 蓝 `#B3E5FC` · 靛 `#C5CAE9` · 灰蓝 `#CFD8DC` · 青 `#B2DFDB` · 薰衣草 `#D1C4E9` | navy `#1565C0` · indigo `#3949AB` · teal `#00897B` |
+| P3 | **Earthy Warm** | 米 `#FFE0B2` · 驼 `#D7CCC8` · 灰绿 `#C8E6C9` · 灰 `#E0E0E0` · 浅棕 `#EFEBE9` | brown `#6D4C41` · olive `#827717` · forest `#2E7D32` |
+| P4 | **自定义** | 用户指定 | 用户指定 |
 
 ### Step 3: 生成提示词
 
-按照下方的「提示词结构模板」为每张图生成提示词。
+按下方模板逐层生成。
+
+---
+
+## 布局灵活性原则
+
+面板数量和大小**根据内容决定**，不强制对称：
+
+```
+布局 A（参考图常见）：不等大 2×2 或 1+2
+┌────────────────┐  ┌──────────┐
+│  大面板 (主流程)  │  │  面板 2    │
+│                │  │          │
+└────────────────┘  └──────────┘
+       ┌─────────────────────┐
+       │  面板 3 (宽条形)       │
+       └─────────────────────┘
+
+布局 B：3-panel 不对称
+┌──────────┐  ┌────────────────┐
+│  面板 1    │  │  面板 2 (大)     │
+└──────────┘  │                │
+┌──────────┐  │                │
+│  面板 3    │  │                │
+└──────────┘  └────────────────┘
+
+布局 C：横向流水线
+┌──────┐  ┌──────┐  ┌──────┐
+│ 面板1 │  │ 面板2 │  │ 面板3 │
+└──────┘  └──────┘  └──────┘
+
+布局 D：等分 2×2（仅在内容量对称时使用）
+```
+
+**原则**：
+- 面板数量 2-5 个，大小按内容量分配
+- 主流程面板可以更大，细节面板可以更小
+- 不要为了对称而硬凑成 2×2
+- 面板间 ~20px 间距
 
 ---
 
 ## 提示词结构模板
 
-每个提示词必须包含以下 **四个层次**，缺一不可：
-
-### 层次 1: 全局描述（Global Description）
-
-开头一段话，概括整张图的类型、主题和整体布局。
+### 层次 1: 全局描述
 
 ```
-A highly detailed, information-dense academic paper [类型] diagram in the style of
-top-tier [目标会议] publications. The diagram illustrates [主题概述], arranged as
-[布局描述: e.g., "a rich multi-stage left-to-right pipeline with multiple parallel
-pathways, embedded thumbnail visualizations, and dense annotations"].
+A richly detailed academic paper [类型] diagram in the modern style of top-tier
+ICLR/NeurIPS 2024-2025 publications. The diagram illustrates [主题概述].
+
+CANVAS: Pure flat white (#FFFFFF). No gradient, no tint, no grey.
+
+PANELS: [N] large rounded-rectangle panels (radius ~20px) with white (#FFFFFF)
+fill and very subtle soft drop-shadow (3px blur, 1px y-offset, rgba(0,0,0,0.06)).
+Panels sit on the white canvas, distinguished only by their barely-perceptible
+shadow.
+
+FONT: Friendly rounded geometric sans-serif (Nunito / Poppins / Quicksand).
+Titles semi-bold to bold (600-700), ~16-18pt. Body regular (400), ~10-11pt.
+Math in italic serif (Computer Modern). The rounded font gives a warm, approachable,
+modern feel.
+
+CONTENT DENSITY: Panels are FILLED with content — tokens, curves, formulas, icons,
+arrows — with consistent 8-12px micro-spacing. "Thoughtfully packed" not "sparse".
+
+NO NESTED BOXES: Elements float directly on white panel surfaces. Only pill-shaped
+labels for concept names.
+
+Arranged as [布局描述].
 ```
 
-**类型词汇表：**
-- architecture / framework / pipeline / flowchart / comparison / ablation
-- network architecture / module detail / data flow / system overview
+### 层次 2: 面板描述
 
-### 层次 2: 分区详细描述（Section-by-Section Description）
-
-用 `=== SECTION NAME ===` 格式分隔每个区域。每个区域内部必须包含：
-
-| 元素 | 要求 | 示例 |
-|------|------|------|
-| **背景面板** | 极浅色填充 + 色值 | `very faint grey #F7F7F7 background panel` |
-| **节标签** | small-caps 文字 + 细灰分割线 | `small-caps Steel Blue label "ENCODER"` |
-| **模块框** | 白色填充 + 彩色/灰色边框 | `white rounded-rectangle box with Steel Blue border` |
-| **子结构** | 每个模块内部的组件 | `containing three parallel branches...` |
-| **嵌入缩略图** | 模块内的小型单色可视化 | `a small monochrome FFT spectrum bar chart thumbnail` |
-| **公式标注** | LaTeX 风格公式 | `with formula "HT = 1/(1 + d/d₀)"` |
-| **维度标注** | 张量/向量维度 | `labeled "X ∈ R^(120×6)"` |
-| **连接箭头** | 箭头类型和标签 | `thin arrow labeled "30-step predicted trajectory"` |
-
-**关键原则：每个模块框内部都必须有子内容。不允许出现空白占位框。**
-
-### 层次 3: 全局标注（Global Annotations）
-
-- 维度标注沿主要箭头：`"R^(120×6)", "R^(30×6)", "R^14", "R^5"`
-- 反馈环路（如有）：`dashed feedback arrow from output back to input`
-- 图例（如有）：`legend box in bottom-right corner`
-- 跨区域连接：`skip connection dashed arrow from Stage 1 to Stage 3`
-
-### 层次 4: 风格规格（Style Specifications）
-
-每个提示词末尾必须附加完整的风格描述，将选定方案的色值填入。
-
----
-
-## 配色方案色值表
-
-用户在 Step 2.5 中选定方案后，从下方取对应色值填入提示词末尾的 STYLE SPECIFICATIONS。
-
-### 方案 A: Okabe-Ito 学术标准（默认）
-
-| 元素 | 色值 | 用途 |
-|------|------|------|
-| 主色 | Steel Blue `#0072B2` | 核心模块边框、节标签、主箭头 |
-| 辅色 | Warm Orange `#E69F00` | 次要模块边框、替代高亮 |
-| 点缀色 | Bluish Green `#009E73` | 输出/结果模块（极少量） |
-| 警告色 | Vermillion `#D55E00` | 关键高亮/警告（极少量） |
-| 模块填充 | Pure White `#FFFFFF` | 所有内容框 |
-| 区域背景 | Faint Grey `#F7F7F7` | 大区域分组 |
-| 标准边框 | Light Grey `#CCCCCC` | 普通框体（1px） |
-| 正文字色 | Charcoal `#333333` | 所有标签 |
-| 箭头/线条 | Dark Grey `#4D4D4D` | 连接线 |
-| 次要注释 | Medium Grey `#666666` | 标注文字 |
-
-### 方案 B: Blue 单色系
-
-| 元素 | 色值 | 用途 |
-|------|------|------|
-| 强调/标签 | Navy `#0072B2` | 关键模块边框、节标签 |
-| 主要边框 | Medium Blue `#4A90D9` | 主流程模块 |
-| 次要边框 | Light Blue `#A0C4E8` | 次要/辅助模块 |
-| 区域背景 | Pale Blue `#EBF3FA` | 大区域分组 |
-| 模块填充 | Pure White `#FFFFFF` | 所有内容框 |
-| 中性/箭头 | Grey `#999999` | 连接线、次要标注 |
-| 正文字色 | Charcoal `#333333` | 所有标签 |
-
-### 方案 C: Teal + Amber
-
-| 元素 | 色值 | 用途 |
-|------|------|------|
-| 主色 | Deep Teal `#00897B` | 核心模块边框、节标签 |
-| 辅色 | Amber `#FFB300` | 次要模块边框、强调 |
-| 区域背景 | Soft Grey-Blue `#ECEFF1` | 大区域分组 |
-| 模块填充 | Pure White `#FFFFFF` | 所有内容框 |
-| 标准边框 | Light Grey `#CFD8DC` | 普通框体 |
-| 正文字色 | Dark Slate `#263238` | 所有标签 |
-| 箭头/线条 | Medium Grey `#607D8B` | 连接线 |
-| 次要注释 | Grey `#90A4AE` | 标注文字 |
-
-### 方案 D: Navy + Coral
-
-| 元素 | 色值 | 用途 |
-|------|------|------|
-| 主色 | Deep Navy `#1A3A5C` | 核心模块边框、节标签 |
-| 辅色 | Coral `#E05A47` | 强调模块、关键路径 |
-| 点缀色 | Warm Sand `#D4A96A` | 输出/结果模块（极少量） |
-| 区域背景 | Ivory `#F9F6EE` | 大区域分组 |
-| 模块填充 | Pure White `#FFFFFF` | 所有内容框 |
-| 标准边框 | Light Warm Grey `#D4C5B0` | 普通框体 |
-| 正文字色 | Dark Slate `#1A3A5C` | 所有标签 |
-| 箭头/线条 | Medium Grey `#7A8A99` | 连接线 |
-
-### 方案 E: Slate + Violet
-
-| 元素 | 色值 | 用途 |
-|------|------|------|
-| 主色 | Indigo `#3F51B5` | 核心模块边框、节标签 |
-| 辅色 | Muted Violet `#7E57C2` | 次要模块边框 |
-| 点缀色 | Teal Accent `#26A69A` | 输出/结果模块（极少量） |
-| 区域背景 | Pale Lavender `#EDE7F6` | 大区域分组 |
-| 模块填充 | Pure White `#FFFFFF` | 所有内容框 |
-| 标准边框 | Light Purple Grey `#C5CAE9` | 普通框体 |
-| 正文字色 | Deep Indigo `#1A237E` | 所有标签 |
-| 箭头/线条 | Medium Grey `#7986CB` | 连接线 |
-
-### 方案 F: Forest + Gold
-
-| 元素 | 色值 | 用途 |
-|------|------|------|
-| 主色 | Forest Green `#2E7D32` | 核心模块边框、节标签 |
-| 辅色 | Antique Gold `#C49A00` | 次要模块边框、强调 |
-| 区域背景 | Warm Cream `#F9F6EE` | 大区域分组 |
-| 模块填充 | Pure White `#FFFFFF` | 所有内容框 |
-| 标准边框 | Sage `#A5D6A7` | 普通框体 |
-| 正文字色 | Dark Forest `#1B5E20` | 所有标签 |
-| 箭头/线条 | Warm Grey `#795548` | 连接线 |
-
-### 方案 G: Minimal Grey + 单一强调色
-
-| 元素 | 色值 | 用途 |
-|------|------|------|
-| 强调色（可替换） | Steel Blue `#0072B2` | 仅用于最核心的 1-2 个模块边框 |
-| 深灰 | Charcoal `#263238` | 节标签、正文字色 |
-| 中深灰 | Slate `#546E7A` | 主要边框、箭头 |
-| 中灰 | Medium Grey `#90A4AE` | 次要边框 |
-| 浅灰 | Light Grey `#ECEFF1` | 区域背景 |
-| 模块填充 | Pure White `#FFFFFF` | 所有内容框 |
-| 标准边框 | Grey `#B0BEC5` | 普通框体 |
-
-### 方案 H: 用户自定义
-
-从参考图中提取，或使用调色工具选定色值后，按如下格式告知：
+使用 `=== PANEL: [名称] ===` 分隔每个面板。
 
 ```
-主色：#XXXXXX（核心模块边框/节标签）
-辅色：#XXXXXX（次要模块/强调）
-点缀色：#XXXXXX（输出结果，可选）
-背景：#XXXXXX（区域分组背景，建议极浅）
-文字：#XXXXXX（建议深色）
+=== PANEL: [名称] ===
+
+White panel, subtle shadow, rounded corners ~20px.
+
+Title: Bold [颜色] rounded font "[标题]" (~18pt).
+
+Content (packed, floating elements):
+  [元素描述...]
+```
+
+每个面板内元素类型：
+
+| 元素 | 描述格式 | 注意 |
+|------|---------|------|
+| **Token 序列** | `3 soft blue #BBDEFB squares with 1px #90CAF9 border, labeled "x  y  z"` | 要写明 border |
+| **Pill 标签** | `a faint green pill badge "Random Forest" in green text` | 有极淡底色 |
+| **彩色标题** | `bold coral #E05555 text "Exciter"` | 直接浮在面板上 |
+| **曲线缩略图** | `a small sigmoid in warm amber #DAA520 line (~30×20px), tiny grey axes` | 直接画在面板上 |
+| **公式** | `italic serif formula: "X_k → f_θ(X_k)"` | 浮在面板上 |
+| **小图标/插画** | `a small satellite schematic in thin grey lines with blue dot trail` | 有细节的插画 |
+| **决策树** | `a binary tree in thin grey lines, leaf nodes as tiny colored circles` | 有多层分支 |
+| **箭头** | `thin 1.5px dark grey #555 arrow with small arrowhead` | 简洁 |
+
+### 层次 3: 风格规格
+
+```
+=== STYLE SPECIFICATIONS ===
+
+Canvas: Pure white #FFFFFF. No gradient.
+Panels: White #FFFFFF, radius ~20px, soft shadow (3px blur, rgba(0,0,0,0.06)).
+Font: Rounded sans-serif (Nunito/Poppins/Quicksand). Titles bold ~16-18pt,
+body regular ~10pt, math italic serif. Warm and friendly, NOT angular Helvetica.
+Density: Panels FILLED with content. 8-12px micro-spacing. No dead space.
+Structure: Floating elements on white panels. No nested boxes.
+
+Token colors (with 1px darker border):
+  - [语义]: [fill] / [border] / [text emphasis]
+  ...
+
+Arrows: 1-1.5px dark grey #555, neat arrowheads. Some curved.
+Pill labels: Faint pastel tint + thin matching border, rounded ~8px.
+Colored text: Concept names in semantic colors (coral, teal, purple, green).
+
+No 3D, no gradients on elements, no heavy shadows. Flat vector.
+Resolution: [宽] × [高] px minimum.
 ```
 
 ---
 
-## 配色禁忌（避免 AI 生图感）
+## 内部元素词汇表
 
-| 禁止做法 | 替代做法 |
-|---------|---------|
-| 4-5 种彩色背景面板 | 白色为主 + 极浅灰分组 |
-| 高饱和度 Header Banner Bar | 小号 small-caps 文字标签 + 灰色分割线 |
-| 每个模块不同颜色填充 | 纯白填充 + 仅边框用色 |
-| 彩色缩略图 | 单色灰度或仅用 2 色 |
-| 5+ 种颜色同时出现 | 最多 3 种色彩 + 灰色系 |
-| 彩虹/渐变效果 | 纯色、扁平、无渐变 |
+### Token 方块
 
----
+| 用途 | 描述 |
+|------|------|
+| 状态/输入 | `soft blue #BBDEFB square, 1px #90CAF9 border, "s₁" label` |
+| 动作/预测 | `soft pink #FFD0D0 square, 1px #EF9A9A border, "a₁" label` |
+| 特征/统计 | `soft purple #E1BEE7 square, 1px #CE93D8 border` |
+| 奖励/输出 | `soft green #C8E6C9 square, 1px #A5D6A7 border` |
+| 指标/数学 | `soft amber #FFF3C4 square, 1px #FFE082 border` |
 
-## 图片类型专用模板
+### 曲线与图表
 
-### 类型 1: 总体框架图（Overall Framework）
+| 类型 | 描述 |
+|------|------|
+| 损失曲线 | `descending curve in coral #E05555 line, tiny grey axes` |
+| sigmoid | `sigmoid curve in warm amber #DAA520 line` |
+| 频谱 | `bar spectrum with 6 bars in soft pink, varying heights` |
+| 概率分布 | `5 colored bar segments of varying widths` |
+| 振荡波 | `oscillating wave in amber line` |
 
-```
-结构: [输入] → [阶段1] → [阶段2] → ... → [输出]
-要求:
-- 各阶段用 small-caps 文字标签 + 细灰色分割线（不用彩色背景面板）
-- 核心模块用主色边框，次要模块用辅色边框，普通模块用 Grey 边框
-- 所有模块白色填充，无彩色填充
-- 阶段间箭头标注数据维度和含义
-- 每个阶段内展示 2-4 个子模块，子模块内嵌入单色缩略图
-- 底部或顶部添加反馈/跳接连接（灰色虚线）
-```
+### 插画与图标
 
-### 类型 2: 网络架构图（Network Architecture）
-
-```
-结构: [输入层] → [编码器堆叠] → [核心模块（并行分支）] → [输出头]
-要求:
-- 并行分支用不同边框色区分，内部均为白色填充
-- 每个分支内标注操作名称 + 单色缩略图
-- 残差连接用灰色虚线弧形箭头
-- 维度标注在每层转换处（灰色小字）
-- 重复层用 "×N" 灰色虚线框标识
-```
-
-### 类型 3: 模块详解图（Module Detail）
-
-```
-结构: [输入] → [操作1] → [中间表示] → [操作2] → [输出]
-要求:
-- 每步操作用白色独立框，关键操作用主色边框，次要用 Grey 边框
-- 中间表示用单色灰度缩略图可视化（频谱图、热力图等）
-- 跳接/残差连接用灰色虚线
-- 公式标注在对应操作框旁（灰色小字）
-```
-
-### 类型 4: 对比/消融图（Comparison / Ablation）
-
-```
-结构: N 列并排，每列一个变体
-要求:
-- 共享的基础结构用相同灰色边框
-- 差异部分用主色或辅色边框高亮 + 灰色虚线框标出
-- 每列顶部标注变体名称（small-caps）
-- 底部可添加性能指标对比条（仅用主色 + 辅色 + Grey）
-```
-
-### 类型 5: 数据/行为模板图（Data / Behavior Patterns）
-
-```
-结构: 1×N 网格，每格一个类别
-要求:
-- 每格为白色框 + 细灰色边框，顶部标签用主色小字
-- 格内嵌入该类别的单色/双色典型可视化（轨迹、波形等）
-- 用主色 / 辅色区分正面/负面类别（如有对比语义）
-- 关键特征用文字标签
-- 底部共享坐标轴（如有）
-```
-
----
-
-## 缩略图词汇表（Thumbnail Vocabulary）
-
-| 数据类型 | 缩略图描述 |
-|---------|-----------|
-| 时间序列 | `a small time-series waveform thumbnail` |
-| 频率谱 | `a small frequency spectrum bar chart thumbnail` |
-| 注意力图 | `a small monochrome attention heatmap grid thumbnail` |
-| 轨迹 | `a small 3D orbital trajectory curve thumbnail` |
-| 概率分布 | `a small probability distribution bar chart thumbnail` |
-| 决策树 | `a small decision tree branching diagram thumbnail` |
-| 混淆矩阵 | `a small confusion matrix heatmap thumbnail` |
-| 网络节点 | `a small neural network layer diagram thumbnail` |
-| 特征向量 | `a small horizontal feature vector bar visualization` |
-| 散点图 | `a small scatter plot with cluster coloring thumbnail` |
-| 感受野 | `a progressively larger receptive field grid icon` |
-| 卷积核 | `a small convolution filter kernel grid thumbnail` |
-| 梯度流 | `a small gradient flow direction arrow diagram` |
-| 损失曲线 | `a small training loss convergence curve thumbnail` |
-| ROC 曲线 | `a small ROC curve with AUC shading thumbnail` |
-| 图像样本 | `a small example image/photo thumbnail` |
-| 点云 | `a small 3D point cloud visualization thumbnail` |
-| 热力图 | `a small spatial heatmap overlay thumbnail` |
+| 类型 | 描述 |
+|------|------|
+| 循环流 | `4-node cycle: "A"→"B"→"C"→"D" in tiny colored text with curved arrows` |
+| 网络结构 | `input bars → hidden layers with dot connections → output, thin grey lines` |
+| 决策树 | `binary branching tree, grey lines, colored circle leaf nodes` |
+| 轨迹扇形 | `multiple curves fanning out from a point, solid mean + dashed bounds` |
+| 金字塔 | `3 levels of increasing width, converging to ⊕ fusion` |
+| 压缩漏斗 | `wide dot cluster → converging lines → narrow column of tokens` |
 
 ---
 
 ## 质量检查清单
 
-生成每个提示词后，对照以下清单自检：
-
-- [ ] **信息密度**：每个模块框内都有子内容（子框、缩略图、公式），没有空白框
-- [ ] **色彩克制**：仅使用 2-3 种色彩，无多余颜色
-- [ ] **白色主导**：≥70% 面积为白色/近白色，无彩色背景面板
-- [ ] **边框而非填充**：模块用白色填充 + 彩色/灰色细边框，而非彩色填充
-- [ ] **分区方式**：用 small-caps 文字标签 + 灰色分割线，不用彩色 banner bar
-- [ ] **维度标注**：所有主要数据流箭头上都标注了维度（如 R^(N×D)）
-- [ ] **公式标注**：关键操作旁有对应数学公式
-- [ ] **缩略图嵌入**：至少 50% 的模块内嵌入了单色/双色缩略可视化
-- [ ] **完整性**：论文中描述的所有组件都在图中体现，无遗漏
-- [ ] **连接清晰**：并行路径、残差连接、反馈环路都有明确描述
-- [ ] **风格规格**：末尾包含完整的 STYLE SPECIFICATIONS 段落（含色值约束和禁止项）
-- [ ] **无简化**：没有用 "..." 或 "etc." 省略任何内容
-- [ ] **灰度测试**：描述确保图片在黑白打印时仍可完整阅读
+- [ ] **纯白画布**：canvas = `#FFFFFF`，无渐变、无灰底
+- [ ] **白色面板**：panel fill = `#FFFFFF`，靠 soft shadow 浮起
+- [ ] **圆角字体**：指定 Nunito/Poppins/Quicksand，不是 Helvetica
+- [ ] **排满内容**：每个面板充满元素（token+曲线+公式+图标），无大片空白
+- [ ] **微间距**：元素间 8-12px，不重叠不拥挤
+- [ ] **无嵌套框**：元素浮在面板上，无 box-in-box
+- [ ] **Pill 标签**：概念名用极淡色药丸标签
+- [ ] **彩色文字**：关键词用语义色（coral/teal/purple/green）
+- [ ] **Token 有边框**：小方块 pastel 填充 + 1px 暗边框
+- [ ] **丰富插画**：有曲线、网络图、决策树、轨迹图等，不光是方块
+- [ ] **公式渲染**：italic serif，浮在面板上
+- [ ] **友好现代**：整体像 2024 ICLR oral 的图，温暖可亲
 
 ---
 
 ## 输出格式
 
-每个提示词用 markdown 代码块包裹：
-
 ```markdown
 ### 图 X.Y — [中文图名]
 
-适用类型：[框架图/架构图/模块图/对比图/模板图]
+适用类型：[框架图/架构图/模块图/对比图]
 配色方案：[已选方案名]
-推荐分辨率：[建议的宽高比，如 16:9, 3:2]
+推荐分辨率：[宽高比]
 
 ​```
 [完整英文提示词]
@@ -383,8 +301,8 @@ pathways, embedded thumbnail visualizations, and dense annotations"].
 
 ## 注意事项
 
-1. **提示词语言**：提示词本身必须为英文，说明文字用中文
-2. **长度不限**：宁长勿短，信息密度是第一优先级
-3. **领域自适应**：根据论文领域（CV、NLP、Robotics、医学等）调整缩略图和图标选择
-4. **参考图优先**：如果用户提供了参考图，配色和布局以参考图为准，覆盖预设方案
-5. **批量生成**：当用户要求为整篇论文生成配图时，按章节组织，并给出优先级建议
+1. **提示词语言**：英文（AI 图片工具英文效果最佳），说明用中文
+2. **长度不限**：宁长勿短，细节越多效果越好
+3. **参考图优先**：用户提供参考图时以参考图为准
+4. **字体是灵魂**：务必强调 Nunito/Poppins，这是风格关键
+5. **白底是底线**：画布和面板都是白色，任何灰色填充都是错误
